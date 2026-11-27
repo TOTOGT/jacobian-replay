@@ -32,7 +32,7 @@ def transport (e : σ ≃ ρ) (F : ρ → MvPolynomial ρ ℂ) : σ → MvPolyno
 
 theorem jac_transport (e : σ ≃ ρ) (F : ρ → MvPolynomial ρ ℂ) :
     jac (transport e F) = ((jac F).submatrix e e).map (rename (R := ℂ) e.symm) := by
-  ext i j
+  refine Matrix.ext fun i j => ?_
   simp only [jac, transport, Matrix.of_apply, Matrix.map_apply, Matrix.submatrix_apply]
   have h := pderiv_rename (R := ℂ) e.symm.injective (e j) (F (e i))
   rwa [Equiv.symm_apply_apply] at h
@@ -48,7 +48,7 @@ theorem det_jac_transport (e : σ ≃ ρ) (F : ρ → MvPolynomial ρ ℂ) :
 theorem evalMap_transport (e : σ ≃ ρ) (F : ρ → MvPolynomial ρ ℂ) (p : σ → ℂ) :
     evalMap (transport e F) p = fun i => evalMap F (p ∘ e.symm) (e i) := by
   funext i
-  exact eval_rename p (F (e i))
+  exact eval_rename e.symm p (F (e i))
 
 /-- Witness transport: a constant-nonzero-determinant map on ρ with a collision of two distinct points
 refutes the Jacobian conjecture on any σ ≃ ρ. -/
