@@ -31,8 +31,11 @@ jobs:
         run: |
           mkdir work && cp -r Historical Extension Check.lean Check2.lean work/
           cp profiles/${{ matrix.profile }}/* work/
-          sha256sum work/Historical/JacobianCounterexample.lean | tee work/source.sha256
+          mkdir -p work/Phase3C && cp Phase3C/FinN.lean work/Phase3C/ && cp Check3.lean work/
+          sha256sum work/Historical/JacobianCounterexample.lean work/Extension/ComplexBridge.lean | tee work/source.sha256
+          sha256sum work/Phase3C/FinN.lean work/Check.lean work/Check2.lean work/Check3.lean | tee -a work/source.sha256
           echo "57ab0e67ac5632e9296ca4361b5d6e66106c4bf03cb12ff07b8fd6db8215e79b  work/Historical/JacobianCounterexample.lean" | sha256sum -c -
+          echo "bdbd2b6301a35eaef8121f45763c9f174adf420e3defa45994d5cd136f6ba308  work/Extension/ComplexBridge.lean" | sha256sum -c -
       - name: Resolve dependencies (profiles B and C have no manifest; this pins it for the record)
         working-directory: work
         run: |
@@ -79,12 +82,71 @@ jobs:
           cat ext-leanchecker.log
           echo "ext-leanchecker exit status: $rc" | tee -a summary.txt
           exit $rc
+      - name: Negative controls for leanchecker (can it fail?)
+        id: neg
+        continue-on-error: true
+        working-directory: work
+        run: |
+          set +e
+          mkdir -p ctl
+          printf 'theorem ctl_good : 1 + 1 = 2 := rfl\n' > ctl/CtlGood.lean
+          cat > ctl/CtlBad.lean <<'LEAN'
+          import Lean
+          open Lean Elab Command
+          set_option debug.skipKernelTC true in
+          run_cmd liftCoreM <| addDecl (Declaration.thmDecl
+            { name := `ctl_bad, levelParams := [],
+              type := mkApp3 (mkConst ``Eq [levelOne]) (mkConst ``Nat) (mkNatLit 1) (mkNatLit 2),
+              value := mkApp2 (mkConst ``Eq.refl [levelOne]) (mkConst ``Nat) (mkNatLit 1),
+              all := [`ctl_bad] })
+          LEAN
+          sed -i 's/^          //' ctl/CtlBad.lean
+          fail=0
+          for m in CtlGood CtlBad; do
+            lake env lean --root=ctl -o ctl/$m.olean ctl/$m.lean > ctl/$m-compile.log 2>&1
+            echo "control $m compile exit status: $?" | tee -a summary.txt
+            cat ctl/$m-compile.log
+          done
+          LP="$(lake env printenv LEAN_PATH):$PWD/ctl"
+          for m in CtlGood CtlBad CtlNoSuchModule; do
+            LEAN_PATH="$LP" lake env leanchecker $m > ctl/$m-leanchecker.log 2>&1
+            rc=$?
+            echo "control $m leanchecker exit status: $rc" | tee -a summary.txt
+            cat ctl/$m-leanchecker.log
+            eval "rc_$m=$rc"
+          done
+          [ "$rc_CtlGood" = 0 ] || { echo "EXPECTATION VIOLATED: good control must pass" | tee -a summary.txt; fail=1; }
+          [ "$rc_CtlBad" != 0 ] || { echo "EXPECTATION VIOLATED: ill-typed control must be rejected" | tee -a summary.txt; fail=1; }
+          [ "$rc_CtlNoSuchModule" != 0 ] || { echo "EXPECTATION VIOLATED: nonexistent module must fail" | tee -a summary.txt; fail=1; }
+          exit $fail
+      - name: Phase 3C module (approach B; reported separately from Historical and Extension verdicts)
+        id: p3c
+        continue-on-error: true
+        working-directory: work
+        run: |
+          lake build Phase3C 2>&1 | tee p3c-build.log
+          lake env lean Check3.lean 2>&1 | tee p3c-axioms.txt
+          cd .. && python3 axiom_gate.py work/p3c-axioms.txt JCExt.not_JC_complex_fin JCExt.not_JC_of_equiv_witness JCExt.det_jac_transport
+      - name: Kernel replay of the Phase 3C module (leanchecker; separate outcome)
+        id: p3clc
+        continue-on-error: true
+        working-directory: work
+        run: |
+          set +e
+          lake env leanchecker Phase3C.FinN > p3c-leanchecker.log 2>&1
+          rc=$?
+          cat p3c-leanchecker.log
+          echo "p3c-leanchecker exit status: $rc" | tee -a summary.txt
+          exit $rc
       - name: Summary
         if: always()
         run: |
           echo "leanchecker outcome: ${{ steps.lc.outcome }}" | tee -a work/summary.txt
           echo "extension outcome: ${{ steps.ext.outcome }}" | tee -a work/summary.txt
           echo "extension leanchecker outcome: ${{ steps.extlc.outcome }}" | tee -a work/summary.txt
+          echo "negative controls outcome: ${{ steps.neg.outcome }}" | tee -a work/summary.txt
+          echo "phase3c outcome: ${{ steps.p3c.outcome }}" | tee -a work/summary.txt
+          echo "phase3c leanchecker outcome: ${{ steps.p3clc.outcome }}" | tee -a work/summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -98,3 +160,5 @@ jobs:
             work/axioms.txt
             work/lake-manifest.json
             work/source.sha256
+            work/p3c-axioms.txt
+            work/ctl/*.log
