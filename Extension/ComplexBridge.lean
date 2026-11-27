@@ -85,10 +85,7 @@ theorem not_JC_of_witness {k : Type*} [Field k] {σ : Type*} [Fintype σ] [Decid
 
 theorem eval_map_cast {n : ℕ} (c : ℚ →+* ℂ) (p : Fin n → ℚ) (φ : MvPolynomial (Fin n) ℚ) :
     eval (fun i => c (p i)) (map c φ) = c (eval p φ) := by
-  induction φ using MvPolynomial.induction_on with
-  | C a => simp
-  | add p' q hp hq => simp [hp, hq]
-  | mul_X p' j hp => simp [hp]
+  exact (MvPolynomial.eval_map c (fun i => c (p i)) φ).trans (MvPolynomial.eval₂_comp c p φ).symm
 
 /-! ### 3. The ℚ → ℂ bridge -/
 
