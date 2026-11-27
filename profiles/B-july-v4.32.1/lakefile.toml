@@ -1,6 +1,6 @@
 name = "jacobian"
 version = "0.1.0"
-defaultTargets = ["Historical", "Extension"]
+defaultTargets = ["Historical", "Extension", "Phase3C"]
 
 [[require]]
 name = "mathlib"
@@ -14,3 +14,7 @@ globs = ["Historical.+"]
 [[lean_lib]]
 name = "Extension"
 globs = ["Extension.+"]
+
+[[lean_lib]]
+name = "Phase3C"
+globs = ["Phase3C.+"]
