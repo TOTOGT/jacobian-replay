@@ -1,11 +1,13 @@
-dd9008c4aa2c9f718d711500fe8364b5d31232e67cceb4c5426d0e6e255dda90  ./.github/workflows/replay.yml
+3ff0c4c65c4621501fc3fe49b0266dd6c73d7d10a71e9e6189ebbf11ee84b80c  ./.github/workflows/replay.yml
 35ffa469615b6102471db931b35ee0f0b448afa1c76fcf2904300fd9d6afc563  ./.gitignore
 097b04166dcedaf4652988136a6c2fa1238d8f220492a02c211873b47a282c62  ./Check.lean
 44b2b171254f5009e73d3421ac7263cd7d5cd60acb52e5e1c812cb631e89bb4b  ./Check2.lean
+17dafc11281a73162571754148a251d8c74a94254d15d9c0126e56a4bdc3ae9d  ./Check3.lean
 65946f8e537b9efc4a199862bc8457189518905aa0626a2a747530cad21d47b6  ./EXECUTE-CI.md
 b9d3b55f9aeec3464b4e44fe1bd72e1ffc97611f9bd04d116311a10217a43325  ./EXTENSION-FIDELITY-AUDIT.md
 bdbd2b6301a35eaef8121f45763c9f174adf420e3defa45994d5cd136f6ba308  ./Extension/ComplexBridge.lean
 57ab0e67ac5632e9296ca4361b5d6e66106c4bf03cb12ff07b8fd6db8215e79b  ./Historical/JacobianCounterexample.lean
+f9fc11f2c2f6aae49a115870adc256e8dd3bec2f7974462a4bf9d7a3ffc72b03  ./Phase3C/FinN.lean
 fa65fb8f0ad649d95ad29a6140a11a37e9f159933f6c7de583b4fd876df119b8  ./README-REPRO.md
 813d9bad43f5f150ff61888d31f0de86b3c76cfacfba9e592ceed947d0d14a89  ./STATEMENT-AUDIT.md
 ee5da9b87b8524edcbcbc7a3591a27543ea56bb059f1a7fb4be45ae05294da20  ./axiom_gate.py
@@ -19,7 +21,7 @@ f4bf827b4ec33c133a89bc8fcf9aa7459cd545a7588f2c4b9f37ace085183480  ./gate-fixture
 463058344ffc774f032ac168d28418dda188e11054933bb4fa5643eae51e27f8  ./profiles/A-repo-pins/lake-manifest.json
 80e813a6c324dc797f0e42713f5db5a294d35726c8395b554e4dd57fa886068e  ./profiles/A-repo-pins/lakefile.toml
 414acabc0b69c985a83eb7015af2317f0df08f7513779d512945456f8eedfdd9  ./profiles/A-repo-pins/lean-toolchain
-b5fabcebc48dacde15dd1367e97208b6b6c896cc37214a353691d105cb363164  ./profiles/B-july-v4.32.1/lakefile.toml
+c7223136360c5d63b9af0e3690b437f46d09eec729b1168f3d3711b42ca1e292  ./profiles/B-july-v4.32.1/lakefile.toml
 8e3538e0ab5f81a3ee04927d8838c8c674e0e112838b4b3ce87ec218143276af  ./profiles/B-july-v4.32.1/lean-toolchain
 20beea7a26bc84472683ec37c8559e12ae3330d2beda9c732da293a88a9df687  ./profiles/C-replay-runner-4.32.0/lakefile.toml
 2773c517aa90b66ea8a2c52bddddf84393157797f8341be0df45294fff7fd32e  ./profiles/C-replay-runner-4.32.0/lean-toolchain
