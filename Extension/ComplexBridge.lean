@@ -55,10 +55,10 @@ def JC (k : Type*) [Field k] (σ : Type*) [Fintype σ] [DecidableEq σ] : Prop :
 theorem eval_bind₁' {k : Type*} [CommRing k] {σ τ : Type*} (F : σ → MvPolynomial τ k)
     (r : τ → k) (φ : MvPolynomial σ k) :
     eval r (bind₁ F φ) = eval (fun j => eval r (F j)) φ := by
-  refine MvPolynomial.induction_on φ (fun a => ?_) (fun p q hp hq => ?_) (fun p j hp => ?_)
-  · simp
-  · simp [hp, hq]
-  · simp [hp]
+  induction φ using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p j hp => simp [hp]
 
 theorem evalMap_injective_of_inverse {k : Type*} [CommRing k] {σ : Type*}
     (F G : σ → MvPolynomial σ k) (hGF : ∀ i, bind₁ F (G i) = X i) :
@@ -85,10 +85,10 @@ theorem not_JC_of_witness {k : Type*} [Field k] {σ : Type*} [Fintype σ] [Decid
 
 theorem eval_map_cast {n : ℕ} (c : ℚ →+* ℂ) (p : Fin n → ℚ) (φ : MvPolynomial (Fin n) ℚ) :
     eval (fun i => c (p i)) (map c φ) = c (eval p φ) := by
-  refine MvPolynomial.induction_on φ (fun a => ?_) (fun p' q hp hq => ?_) (fun p' j hp => ?_)
-  · simp
-  · simp [hp, hq]
-  · simp [hp]
+  induction φ using MvPolynomial.induction_on with
+  | C a => simp
+  | add p' q hp hq => simp [hp, hq]
+  | mul_X p' j hp => simp [hp]
 
 /-! ### 3. The ℚ → ℂ bridge -/
 
