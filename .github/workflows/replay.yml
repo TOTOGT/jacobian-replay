@@ -68,11 +68,23 @@ jobs:
           lake build Extension 2>&1 | tee ext-build.log
           lake env lean Check2.lean 2>&1 | tee ext-axioms.txt
           cd .. && python3 axiom_gate.py work/ext-axioms.txt JCExt.det_jac_Fc JCExt.not_JC_complex_three JCExt.not_JC_complex_extension
+      - name: Kernel replay of the Extension module (leanchecker; separate outcome)
+        id: extlc
+        continue-on-error: true
+        working-directory: work
+        run: |
+          set +e
+          lake env leanchecker Extension.ComplexBridge > ext-leanchecker.log 2>&1
+          rc=$?
+          cat ext-leanchecker.log
+          echo "ext-leanchecker exit status: $rc" | tee -a summary.txt
+          exit $rc
       - name: Summary
         if: always()
         run: |
           echo "leanchecker outcome: ${{ steps.lc.outcome }}" | tee -a work/summary.txt
           echo "extension outcome: ${{ steps.ext.outcome }}" | tee -a work/summary.txt
+          echo "extension leanchecker outcome: ${{ steps.extlc.outcome }}" | tee -a work/summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
