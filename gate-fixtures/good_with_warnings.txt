@@ -1,0 +1,7 @@
+Check.lean:9:0: warning: this linter reports an error-prone pattern but is only a warning
+'jacobian_det_eq_neg_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'points_collide' does not depend on any axioms
+'points_pairwise_distinct' depends on axioms: [propext]
+'not_injective_despite_constant_jacobian' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

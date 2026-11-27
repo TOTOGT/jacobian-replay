@@ -1,0 +1,88 @@
+# NOT RUN. Proposed workflow; it takes effect only if placed at the root of a repository by its owner.
+# Nothing has been pushed. Compilation/kernel acceptance must not be claimed until this has executed green.
+name: replay-historical-jacobian
+on:
+  workflow_dispatch:
+    inputs:
+      profiles:
+        description: 'JSON list of profiles (primary, historically closest: B-july-v4.32.1)'
+        default: '["B-july-v4.32.1"]'
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail: a failing `lake ... | tee` must fail the step
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(inputs.profiles) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate self-test (hand-written fixtures; NOT captured Lean output)
+        run: python3 test_gate.py
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Assemble project (profile files + unmodified historical source)
+        run: |
+          mkdir work && cp -r Historical Extension Check.lean Check2.lean work/
+          cp profiles/${{ matrix.profile }}/* work/
+          sha256sum work/Historical/JacobianCounterexample.lean | tee work/source.sha256
+          echo "57ab0e67ac5632e9296ca4361b5d6e66106c4bf03cb12ff07b8fd6db8215e79b  work/Historical/JacobianCounterexample.lean" | sha256sum -c -
+      - name: Resolve dependencies (profiles B and C have no manifest; this pins it for the record)
+        working-directory: work
+        run: |
+          lake --version; cat lean-toolchain
+          [ -f lake-manifest.json ] || lake update
+      - name: Fetch Mathlib cache
+        working-directory: work
+        run: lake exe cache get || true
+      - name: Record dependency hashes
+        working-directory: work
+        run: |
+          sha256sum lake-manifest.json lean-toolchain lakefile.toml | tee deps.sha256
+          lake env printenv LEAN_PATH | tr ':' '\n' | head -40 > leanpath.txt
+          git -C .lake/packages/mathlib rev-parse HEAD | tee mathlib.rev || true
+      - name: Build historical module (GATING)
+        working-directory: work
+        run: lake build Historical 2>&1 | tee build.log
+      - name: Statement pins + axiom report
+        working-directory: work
+        run: lake env lean Check.lean 2>&1 | tee axioms.txt
+      - name: Axiom gate
+        run: python3 axiom_gate.py work/axioms.txt
+      - name: Kernel replay of the module (leanchecker; recorded, see outcome)
+        id: lc
+        continue-on-error: true
+        working-directory: work
+        run: lake env leanchecker Historical.JacobianCounterexample 2>&1 | tee leanchecker.log
+      - name: Extension module (UNTESTED code; reported separately, not part of the historical verdict)
+        id: ext
+        continue-on-error: true
+        working-directory: work
+        run: |
+          lake build Extension 2>&1 | tee ext-build.log
+          lake env lean Check2.lean 2>&1 | tee ext-axioms.txt
+          cd .. && python3 axiom_gate.py work/ext-axioms.txt JCExt.det_jac_Fc JCExt.not_JC_complex_three JCExt.not_JC_complex_extension
+      - name: Summary
+        if: always()
+        run: |
+          echo "leanchecker outcome: ${{ steps.lc.outcome }}" | tee -a work/summary.txt
+          echo "extension outcome: ${{ steps.ext.outcome }}" | tee -a work/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: receipts-${{ matrix.profile }}
+          path: |
+            work/*.log
+            work/ext-axioms.txt
+            work/summary.txt
+            work/deps.sha256
+            work/mathlib.rev
+            work/axioms.txt
+            work/lake-manifest.json
+            work/source.sha256
